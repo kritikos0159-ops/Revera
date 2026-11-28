@@ -27,8 +27,8 @@ internal data class Fingerprint(val major: Int, val build: Int, val patch: Int, 
      * real Chrome sends, so it would have marked every install instead of hiding it.
      */
     val userAgent: String
-        get() = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/$major.0.0.0 Safari/537.36"
+    get() = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
+        "Chrome/$major.0.0.0 Mobile Safari/537.36"
 
     /** What the client hints announce as this browser's full version. */
     val fullVersion: String get() = "$major.0.$build.$patch"
