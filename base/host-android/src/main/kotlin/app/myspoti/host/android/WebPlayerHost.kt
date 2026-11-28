@@ -1106,7 +1106,7 @@ fun retryLogin() = main.post { beginLoginLoad(); cleanSlate { view.loadUrl(LOGIN
         /** A removed profile still held by the WebView just replaced: deleted again after this. */
         private const val PURGE_RETRY_MS = 10_000L
         private const val LOAD_RETRIES = 4
-        const val LOGIN_URL = "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+        const val LOGIN_URL = "https://accounts.spotify.com/en/login?continue=https://open.spotify.com/collection/playlists&allow_password=1"
 
         /**
          * What the sign-in page shows, for [noteLoginPage]: path, title, first heading, the text of its
