@@ -8,7 +8,7 @@ internal object TrackChanges {
     /** A song this close to its end that changes has ended. */
     const val ENDED_TAIL_MS = 4_000L
     /** A command (ours or the user's) this recent explains the change. */
-    const val COMMAND_MS = 5_000L
+    const val COMMAND_MS = 12_000L
 
     enum class Cause(val text: String) {
         COMMAND("after a command"),
