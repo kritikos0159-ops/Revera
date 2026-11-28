@@ -20,11 +20,7 @@ internal class LoginTransport(private val view: WebView, private val cookieJar: 
         .readTimeout(20, TimeUnit.SECONDS).callTimeout(25, TimeUnit.SECONDS).followRedirects(false).build()
 
     fun install() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
-            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
-        WebViewCompat.addWebMessageListener(view, "ReveraLoginNet", setOf(ORIGIN)) { _, message, origin, mainFrame, _ ->
-            if (mainFrame && origin.toString() == ORIGIN) message.data?.let(::receive)
-        }
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         WebViewCompat.addDocumentStartJavaScript(view, SCRIPT, setOf(ORIGIN))
     }
 
@@ -91,31 +87,14 @@ internal class LoginTransport(private val view: WebView, private val cookieJar: 
         }.getOrDefault(false)
 
         private val SCRIPT = """
-            (() => {
-              if (window !== window.top || window.__reveraLoginReply || !window.ReveraLoginNet) return;
-              const original = window.fetch.bind(window), pending = new Map();
-              const doc = Math.random().toString(36).slice(2); let seq = 0;
-              window.__reveraLoginReply = r => {
-                if (r.doc !== doc) return;
-                const p = pending.get(r.id); if (!p) return;
-                clearTimeout(p.timer); pending.delete(r.id);
-                if (!r.status) p.reject(new TypeError('Login network request failed'));
-                else p.resolve(new Response(r.body, {status:r.status,headers:{'content-type':'application/json'}}));
-              };
-              window.fetch = async (input, init) => {
-                const req = new Request(input, init), u = new URL(req.url);
-                if (u.origin !== 'https://accounts.spotify.com' || req.method !== 'POST' ||
-                    !['/login/enterprise/discover','/login/code/send','/login/code/verify'].includes(u.pathname)) return original(input, init);
-                const body = await req.clone().text();
-                if (body.length > 65536) throw new TypeError('Login request too large');
-                return new Promise((resolve,reject) => {
-                  const id = ++seq;
-                  const timer = setTimeout(() => {pending.delete(id);reject(new TypeError('Login request timed out'));},28000);
-                  pending.set(id,{resolve,reject,timer});
-                  ReveraLoginNet.postMessage(JSON.stringify({id,doc,url:req.url,method:req.method,headers:Object.fromEntries(req.headers),brands:(navigator.userAgentData?.brands||[]).map(b=>'"'+b.brand+'";v="'+b.version+'"').join(', '),body}));
-                });
-              };
-            })();
+            (function(){try{
+            if(location.origin!=='https://accounts.spotify.com'||window.__reveraLogin)return;
+            window.__reveraLogin=true;
+            var mark=function(h){try{h.set('X-Requested-With','XMLHttpRequest');}catch(e){}};
+            var hit=function(u){try{var x=new URL(u,location.href);return x.origin==='https://accounts.spotify.com'&&(x.pathname==='/login/enterprise/discover'||x.pathname==='/login/code/send');}catch(e){return false;}};
+            if(typeof fetch==='function'){var of=fetch;window.fetch=function(input,init){try{var u=(typeof input==='string')?input:(input&&input.url);if(hit(u)){init=init||{};var h=new Headers((init.headers)||(input&&input.headers)||undefined);mark(h);init.headers=h;}}catch(e){}return of.apply(this,arguments);};}
+            if(window.XMLHttpRequest){var open=XMLHttpRequest.prototype.open,set=XMLHttpRequest.prototype.setRequestHeader;XMLHttpRequest.prototype.open=function(m,u){this.__revera=hit(u);return open.apply(this,arguments);};XMLHttpRequest.prototype.setRequestHeader=function(k,v){if(this.__revera&&String(k).toLowerCase()==='x-requested-with')v='XMLHttpRequest';return set.call(this,k,v);};}
+            }catch(e){}})();
         """.trimIndent()
     }
 }
